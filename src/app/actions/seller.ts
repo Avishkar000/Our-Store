@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { CATEGORIES } from "@/lib/constants";
+import { deleteProductImage, uploadProductImage } from "@/lib/storage";
 import type { FormState } from "@/lib/action-state";
 
 export async function listProductAction(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -34,7 +35,11 @@ export async function listProductAction(_previous: FormState, formData: FormData
     return { error: "The product photo is invalid or too large. Please choose a smaller photo." };
   }
 
+  let uploadedImageKey = "";
   try {
+    // Store photos in Neon Object Storage, then store only the object key in PostgreSQL.
+    if (thumbnail) uploadedImageKey = await uploadProductImage(thumbnail);
+
     const [created] = await db
       .insert(products)
       .values({
@@ -44,15 +49,18 @@ export async function listProductAction(_previous: FormState, formData: FormData
         category,
         price,
         stock,
-        thumbnail,
+        thumbnail: uploadedImageKey,
       })
       .returning({ id: products.id });
+
+    if (!created) throw new Error("The product row was not created.");
 
     revalidatePath("/");
     revalidatePath("/search");
     return { message: `“${title}” has been listed successfully.`, productId: created.id };
   } catch (error) {
+    if (uploadedImageKey) await deleteProductImage(uploadedImageKey);
     console.error("Could not save product listing:", error);
-    return { error: "The item could not be saved. Check the database connection and try again." };
+    return { error: "The item could not be saved. Check the database and Neon Object Storage connection, then try again." };
   }
 }
