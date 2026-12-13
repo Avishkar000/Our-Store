@@ -1,7 +1,43 @@
 import { Files } from "files-sdk";
 import { neon } from "files-sdk/neon";
 
-const uploads = new Files({ adapter: neon({ bucket: "uploads" }) });
+let cachedFiles: Files | undefined;
+
+function getUploads(): Files {
+  if (cachedFiles) return cachedFiles;
+
+  // Netlify reserves AWS_* names for its own runtime. Store Neon credentials
+  // under NEON_STORAGE_* names and pass them explicitly to the Neon adapter.
+  const endpoint = process.env.NEON_STORAGE_ENDPOINT;
+  const region = process.env.NEON_STORAGE_REGION;
+  const accessKeyId = process.env.NEON_STORAGE_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.NEON_STORAGE_SECRET_ACCESS_KEY;
+
+  const missing = [
+    ["NEON_STORAGE_ENDPOINT", endpoint],
+    ["NEON_STORAGE_REGION", region],
+    ["NEON_STORAGE_ACCESS_KEY_ID", accessKeyId],
+    ["NEON_STORAGE_SECRET_ACCESS_KEY", secretAccessKey],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+
+  if (missing.length) {
+    throw new Error(`Missing Neon Object Storage environment variables: ${missing.join(", ")}`);
+  }
+
+  cachedFiles = new Files({
+    adapter: neon({
+      bucket: "uploads",
+      endpoint,
+      region,
+      accessKeyId,
+      secretAccessKey,
+    }),
+  });
+
+  return cachedFiles;
+}
 
 /**
  * Upload a resized JPEG data URL to the private Neon Object Storage bucket.
@@ -19,7 +55,7 @@ export async function uploadProductImage(dataUrl: string): Promise<string> {
   }
 
   const key = `products/${crypto.randomUUID()}.jpg`;
-  await uploads.upload(key, bytes, { contentType: "image/jpeg" });
+  await getUploads().upload(key, bytes, { contentType: "image/jpeg" });
   return key;
 }
 
@@ -30,7 +66,7 @@ export async function getProductImageUrl(key: string): Promise<string> {
   if (!key.startsWith("products/") || key.includes("..")) return "";
 
   try {
-    return await uploads.url(key, { expiresIn: 3600 });
+    return await getUploads().url(key, { expiresIn: 3600 });
   } catch (error) {
     console.error("Could not create product photo URL:", error);
     return "";
@@ -41,7 +77,7 @@ export async function getProductImageUrl(key: string): Promise<string> {
 export async function deleteProductImage(key: string): Promise<void> {
   if (!key.startsWith("products/") || key.includes("..")) return;
   try {
-    await uploads.delete(key);
+    await getUploads().delete(key);
   } catch (error) {
     console.error("Could not clean up unused product photo:", error);
   }
