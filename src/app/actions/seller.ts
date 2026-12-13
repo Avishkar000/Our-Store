@@ -1,0 +1,58 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { products } from "@/db/schema";
+import { CATEGORIES } from "@/lib/constants";
+import type { FormState } from "@/lib/action-state";
+
+export async function listProductAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const sellerName = String(formData.get("sellerName") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const category = String(formData.get("category") ?? "");
+  const price = Math.round(Number(formData.get("price")));
+  const stock = Math.floor(Number(formData.get("stock")));
+  const thumbnail = String(formData.get("thumbnail") ?? "");
+
+  if (sellerName.length < 2 || sellerName.length > 100) {
+    return { error: "Enter your shop or seller name (2–100 characters)." };
+  }
+  if (title.length < 2 || title.length > 150) {
+    return { error: "Enter a product name (2–150 characters)." };
+  }
+  if (!CATEGORIES.some((item) => item.slug === category)) {
+    return { error: "Choose a category." };
+  }
+  if (!Number.isFinite(price) || price < 1 || price > 10_000_000) {
+    return { error: "Enter a valid price, starting at ₹1." };
+  }
+  if (!Number.isFinite(stock) || stock < 0 || stock > 100_000) {
+    return { error: "Enter a valid stock quantity." };
+  }
+  if (thumbnail && (!thumbnail.startsWith("data:image/jpeg;base64,") || thumbnail.length > 1_400_000)) {
+    return { error: "The product photo is invalid or too large. Please choose a smaller photo." };
+  }
+
+  try {
+    const [created] = await db
+      .insert(products)
+      .values({
+        sellerName,
+        title,
+        description: description.slice(0, 3000),
+        category,
+        price,
+        stock,
+        thumbnail,
+      })
+      .returning({ id: products.id });
+
+    revalidatePath("/");
+    revalidatePath("/search");
+    return { message: `“${title}” has been listed successfully.`, productId: created.id };
+  } catch (error) {
+    console.error("Could not save product listing:", error);
+    return { error: "The item could not be saved. Check the database connection and try again." };
+  }
+}

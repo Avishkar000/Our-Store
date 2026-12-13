@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  /* plain, clean system font */
+  --font-sans: Arial, Helvetica, sans-serif;
+
+  /* Amazon-inspired shopping palette */
+  --color-nav: #131921;
+  --color-subnav: #232f3e;
+  --color-accent: #ff9900;
+  --color-buy: #ffd814;
+  --color-page: #eaeded;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+}
+
+body {
+  background: #eaeded;
+  color: #0f1111;
+}

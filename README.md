@@ -70,3 +70,19 @@ The original `netlify.toml` ran `npx drizzle-kit push && npm run build`. That fo
 - Since sign-in is intentionally disabled, anyone who can access the public listing page can submit an item. Review listings regularly. Add a moderation step or CAPTCHA before sharing the site widely if spam becomes a concern.
 - The database contains customer names, delivery addresses and landmarks submitted with orders. Restrict database access and do not publish the database connection string in client-side code or in a public repository.
 - The health endpoint checks whether the app can reach PostgreSQL; it does not expose database credentials.
+
+## Neon Object Storage smoke test
+
+The `production` branch of project `falling-river-73408782` is in `aws-ap-southeast-1`, a supported Object Storage region. The `uploads` bucket exists and is private by default.
+
+From the project root, after authenticating with the Neon CLI and linking the project/branch:
+
+```bash
+neon init -y --project-id falling-river-73408782 --branch production --services postgres,object-storage
+neon config add bucket uploads
+neon deploy
+npm install files-sdk @aws-sdk/client-s3 @aws-sdk/s3-presigned-post @aws-sdk/s3-request-presigner
+npm run test:storage
+```
+
+`neon deploy` provisions the declared bucket and pulls the branch's Object Storage credentials into `.env` (if present) or `.env.local`. The smoke test uploads a small text file to `uploads/smoke-tests/`, lists the prefix, downloads the file, compares its contents, and prints the verified text. It does not print credentials. Do not commit `.env` or `.env.local`.
