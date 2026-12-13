@@ -12,22 +12,31 @@ export type ShopkeeperOrderEmail = {
 };
 
 /**
- * Send a transactional order notification through Resend.
- * The Resend API key and verified sender address are server-only environment variables.
+ * Send a shopkeeper notification using a Google Apps Script web app.
+ * The web app runs as the store owner's Google account and uses MailApp.
+ * No Gmail App Password, SMTP password, or custom domain is required.
  */
 export async function sendShopkeeperOrderEmail(details: ShopkeeperOrderEmail): Promise<boolean> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
+  const endpoint = process.env.GOOGLE_APPS_SCRIPT_URL;
+  const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET;
 
-  if (!apiKey || !from) {
-    console.error("Order email is not configured: RESEND_API_KEY or RESEND_FROM_EMAIL is missing.");
+  if (!endpoint || !secret) {
+    console.error("Order email is not configured: GOOGLE_APPS_SCRIPT_URL or GOOGLE_APPS_SCRIPT_SECRET is missing.");
+    return false;
+  }
+
+  // Only send to a single syntactically valid recipient address.
+  const to = details.to.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    console.error("Order email was not sent because the shopkeeper email address is invalid.");
     return false;
   }
 
   const money = (value: number) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 
-  const text = [
+  const subject = `New order: ${details.productTitle.replace(/[\r\n]+/g, " ").slice(0, 120)} · ${details.orderId.slice(0, 8)}`;
+  const body = [
     `Hello ${details.sellerName},`,
     "",
     "You have received a new order on Our Store.",
@@ -47,23 +56,31 @@ export async function sendShopkeeperOrderEmail(details: ShopkeeperOrderEmail): P
   ].join("\n");
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        from,
-        to: [details.to],
-        subject: `New order: ${details.productTitle} · ${details.orderId.slice(0, 8)}`,
-        text,
+        secret,
+        to,
+        subject,
+        body,
       }),
-      signal: AbortSignal.timeout(10_000),
+      redirect: "follow",
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
     });
 
-    if (!response.ok) {
-      console.error(`Resend could not send shopkeeper order email (HTTP ${response.status}).`);
+    const responseText = await response.text();
+    let result: { ok?: boolean };
+    try {
+      result = JSON.parse(responseText) as { ok?: boolean };
+    } catch {
+      console.error(`Apps Script email endpoint returned an unexpected response (HTTP ${response.status}).`);
+      return false;
+    }
+
+    if (!response.ok || result.ok !== true) {
+      console.error(`Apps Script could not send shopkeeper order email (HTTP ${response.status}).`);
       return false;
     }
     return true;
