@@ -7,8 +7,11 @@ import { CATEGORIES } from "@/lib/constants";
 import { deleteProductImage, uploadProductImage } from "@/lib/storage";
 import type { FormState } from "@/lib/action-state";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export async function listProductAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const sellerName = String(formData.get("sellerName") ?? "").trim();
+  const sellerEmail = String(formData.get("sellerEmail") ?? "").trim().toLowerCase();
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "");
@@ -18,6 +21,9 @@ export async function listProductAction(_previous: FormState, formData: FormData
 
   if (sellerName.length < 2 || sellerName.length > 100) {
     return { error: "Enter your shop or seller name (2–100 characters)." };
+  }
+  if (sellerEmail.length > 254 || !EMAIL_RE.test(sellerEmail)) {
+    return { error: "Enter a valid shopkeeper email address for order notifications." };
   }
   if (title.length < 2 || title.length > 150) {
     return { error: "Enter a product name (2–150 characters)." };
@@ -37,13 +43,13 @@ export async function listProductAction(_previous: FormState, formData: FormData
 
   let uploadedImageKey = "";
   try {
-    // Store photos in Neon Object Storage, then store only the object key in PostgreSQL.
     if (thumbnail) uploadedImageKey = await uploadProductImage(thumbnail);
 
     const [created] = await db
       .insert(products)
       .values({
         sellerName,
+        sellerEmail,
         title,
         description: description.slice(0, 3000),
         category,
@@ -57,7 +63,7 @@ export async function listProductAction(_previous: FormState, formData: FormData
 
     revalidatePath("/");
     revalidatePath("/search");
-    return { message: `“${title}” has been listed successfully.`, productId: created.id };
+    return { message: `“${title}” has been listed successfully. Order notifications will be sent to ${sellerEmail}.`, productId: created.id };
   } catch (error) {
     if (uploadedImageKey) await deleteProductImage(uploadedImageKey);
     console.error("Could not save product listing:", error);

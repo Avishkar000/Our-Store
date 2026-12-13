@@ -30,6 +30,8 @@ export const products = pgTable(
     // Nullable for guest-created listings; old account-linked rows are retained.
     sellerId: uuid("seller_id").references(() => users.id, { onDelete: "cascade" }),
     sellerName: text("seller_name").notNull().default("Local Shop"),
+    // Used only by the server to send order notifications; never shown publicly.
+    sellerEmail: text("seller_email").notNull().default(""),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     category: text("category").notNull(),

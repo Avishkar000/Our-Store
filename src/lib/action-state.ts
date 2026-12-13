@@ -4,4 +4,5 @@ export type FormState = {
   productId?: string;
   orderId?: string;
   total?: number;
+  notificationWarning?: string;
 };

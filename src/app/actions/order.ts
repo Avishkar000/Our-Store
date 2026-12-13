@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
+import { sendShopkeeperOrderEmail } from "@/lib/email";
 import type { FormState } from "@/lib/action-state";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -22,6 +23,8 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return { error: "Choose a quantity between 1 and 20." };
 
   try {
+    // Commit the order first. Email delivery is attempted afterward so an email
+    // provider outage never rolls back a valid Cash-on-Delivery order.
     const result = await db.transaction(async (tx) => {
       const [product] = await tx
         .select()
@@ -51,6 +54,8 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
         })
         .returning({ id: orders.id });
 
+      if (!order) throw new Error("The order could not be created.");
+
       await tx.insert(orderItems).values({
         orderId: order.id,
         productId: product.id,
@@ -67,8 +72,36 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
         .set({ stock: product.stock - quantity, updatedAt: new Date() })
         .where(eq(products.id, product.id));
 
-      return { id: order.id, total: product.price * quantity };
+      return {
+        id: order.id,
+        total: product.price * quantity,
+        sellerEmail: product.sellerEmail,
+        sellerName: product.sellerName,
+        productTitle: product.title,
+        unitPrice: product.price,
+      };
     });
+
+    let notificationWarning: string | undefined;
+    if (!result.sellerEmail) {
+      notificationWarning = "The order is saved, but this older listing has no shopkeeper email address. The shopkeeper was not notified.";
+    } else {
+      const emailSent = await sendShopkeeperOrderEmail({
+        to: result.sellerEmail,
+        sellerName: result.sellerName,
+        customerName,
+        deliveryAddress,
+        landmark,
+        productTitle: result.productTitle,
+        quantity,
+        unitPrice: result.unitPrice,
+        total: result.total,
+        orderId: result.id,
+      });
+      if (!emailSent) {
+        notificationWarning = "Your order is saved, but the email notification could not be sent. Please contact the shopkeeper separately.";
+      }
+    }
 
     revalidatePath("/");
     revalidatePath(`/products/${productId}`);
@@ -76,6 +109,7 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
       message: "Your order has been placed. Pay cash when it is delivered.",
       orderId: result.id,
       total: result.total,
+      notificationWarning,
     };
   } catch (error) {
     console.error("Could not place order:", error);

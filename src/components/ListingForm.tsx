@@ -52,6 +52,11 @@ export function ListingForm() {
           <label htmlFor="sellerName" className={label}>Shop name or your name</label>
           <input id="sellerName" name="sellerName" required minLength={2} maxLength={100} placeholder="e.g. Shree General Stores" className={input} />
         </div>
+        <div>
+          <label htmlFor="sellerEmail" className={label}>Email address for order notifications</label>
+          <input id="sellerEmail" name="sellerEmail" type="email" autoComplete="email" required maxLength={254} placeholder="shop@example.com" className={input} />
+          <p className="mt-1 text-xs text-slate-500">When a customer orders this item, the order details will be emailed to this address.</p>
+        </div>
       </section>
 
       <section className={`${card} space-y-4 p-5`}>

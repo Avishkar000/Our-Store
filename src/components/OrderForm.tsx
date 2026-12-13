@@ -16,6 +16,9 @@ export function OrderForm({ productId, stock, price }: { productId: string; stoc
           <p className="font-semibold">{state.message}</p>
           <p className="mt-1 text-xs">Order number: {state.orderId}</p>
         </div>
+        {state.notificationWarning && (
+          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{state.notificationWarning}</p>
+        )}
         <p className="text-sm text-slate-600">Keep this order number. Total to pay on delivery: <strong>{formatPrice(state.total ?? price)}</strong>.</p>
       </div>
     );
