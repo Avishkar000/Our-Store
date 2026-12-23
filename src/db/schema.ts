@@ -10,11 +10,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Legacy users/cart tables are retained so an existing database from the
-// original project can be upgraded without deleting its existing records.
-// The new storefront does not use accounts, sessions or cart rows.
+// Marketplace profile records link verified Neon Auth identities to seller or
+// customer data. Passwords and sessions stay in Neon Auth's managed schema.
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
+  authUserId: text("auth_user_id").unique(),
+  username: text("username").unique(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash"),
@@ -27,10 +28,8 @@ export const products = pgTable(
   "products",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    // Nullable for guest-created listings; old account-linked rows are retained.
     sellerId: uuid("seller_id").references(() => users.id, { onDelete: "cascade" }),
     sellerName: text("seller_name").notNull().default("Local Shop"),
-    // Used only by the server to send order notifications; never shown publicly.
     sellerEmail: text("seller_email").notNull().default(""),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
@@ -65,7 +64,6 @@ export const orders = pgTable(
   "orders",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    // Guest checkout has no userId; old signed-in orders are retained.
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
     total: integer("total").notNull(),
     paymentMethod: text("payment_method").notNull().default("cod"),

@@ -5,13 +5,10 @@ import { db } from "@/db";
 import { products } from "@/db/schema";
 import { CATEGORIES } from "@/lib/constants";
 import { deleteProductImage, uploadProductImage } from "@/lib/storage";
+import { getCurrentProfile } from "@/lib/auth/profile";
 import type { FormState } from "@/lib/action-state";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export async function listProductAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const sellerName = String(formData.get("sellerName") ?? "").trim();
-  const sellerEmail = String(formData.get("sellerEmail") ?? "").trim().toLowerCase();
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "");
@@ -19,12 +16,16 @@ export async function listProductAction(_previous: FormState, formData: FormData
   const stock = Math.floor(Number(formData.get("stock")));
   const thumbnail = String(formData.get("thumbnail") ?? "");
 
-  if (sellerName.length < 2 || sellerName.length > 100) {
-    return { error: "Enter your shop or seller name (2–100 characters)." };
+  let seller;
+  try {
+    seller = await getCurrentProfile();
+  } catch {
+    return { error: "Please sign in with a verified Seller Account before listing an item." };
   }
-  if (sellerEmail.length > 254 || !EMAIL_RE.test(sellerEmail)) {
-    return { error: "Enter a valid shopkeeper email address for order notifications." };
+  if (!seller || seller.role !== "seller") {
+    return { error: "Only verified Seller Accounts can publish product listings." };
   }
+
   if (title.length < 2 || title.length > 150) {
     return { error: "Enter a product name (2–150 characters)." };
   }
@@ -48,8 +49,9 @@ export async function listProductAction(_previous: FormState, formData: FormData
     const [created] = await db
       .insert(products)
       .values({
-        sellerName,
-        sellerEmail,
+        sellerId: seller.id,
+        sellerName: seller.name,
+        sellerEmail: seller.email,
         title,
         description: description.slice(0, 3000),
         category,
@@ -63,7 +65,11 @@ export async function listProductAction(_previous: FormState, formData: FormData
 
     revalidatePath("/");
     revalidatePath("/search");
-    return { message: `“${title}” has been listed successfully. Order notifications will be sent to ${sellerEmail}.`, productId: created.id };
+    revalidatePath("/account");
+    return {
+      message: `“${title}” has been listed successfully. Order notifications will be sent to your account email.`,
+      productId: created.id,
+    };
   } catch (error) {
     if (uploadedImageKey) await deleteProductImage(uploadedImageKey);
     console.error("Could not save product listing:", error);

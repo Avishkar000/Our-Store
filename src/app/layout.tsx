@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Marketly – Shop from local stores",
-  description: "Browse real items listed by local shopkeepers and order with Cash on Delivery. No account needed.",
+  description: "Browse local listings, create a Seller or Customer Account, and order with Cash on Delivery.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

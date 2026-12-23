@@ -89,3 +89,42 @@ export async function sendShopkeeperOrderEmail(details: ShopkeeperOrderEmail): P
     return false;
   }
 }
+
+/**
+ * Send an account-recovery message through the same private Apps Script mailer
+ * used for seller order notifications. Never send a password in email.
+ */
+export async function sendAccountRecoveryEmail(toInput: string, subjectInput: string, bodyInput: string): Promise<boolean> {
+  const endpoint = process.env.GOOGLE_APPS_SCRIPT_URL;
+  const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET;
+  const to = toInput.trim().toLowerCase();
+
+  if (!endpoint || !secret || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return false;
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret,
+        to,
+        subject: subjectInput.replace(/[\r\n]+/g, " ").slice(0, 150),
+        body: bodyInput.slice(0, 4000),
+      }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
+    const responseText = await response.text();
+    let result: { ok?: boolean };
+    try {
+      result = JSON.parse(responseText) as { ok?: boolean };
+    } catch {
+      return false;
+    }
+    return response.ok && result.ok === true;
+  } catch (error) {
+    console.error("Could not send account recovery email:", error instanceof Error ? error.message : "Unknown error");
+    return false;
+  }
+}
