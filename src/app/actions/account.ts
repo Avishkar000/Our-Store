@@ -71,7 +71,7 @@ export async function completeAccountProfileAction(usernameInput: string, roleIn
 
 export async function sendUsernameReminderAction(emailInput: string) {
   const email = emailInput.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return { ok: false, error: "Enter a valid Gmail address." };
   }
 
@@ -86,7 +86,7 @@ export async function sendUsernameReminderAction(emailInput: string) {
       const sent = await sendAccountRecoveryEmail(
         email,
         "Your Marketly username",
-        `Your Marketly username is: ${profile.username}\\n\\nFor security, your password cannot be emailed. Use the Forgot password option to reset it.`,
+        `Your Marketly username is: ${profile.username}\n\nFor security, your password cannot be emailed. Use the Forgot password option to reset it.`,
       );
       if (!sent) console.error("Could not send the Marketly username reminder.");
     }
