@@ -8,7 +8,7 @@ import { btnBuy, card, errorBox, input, label } from "@/lib/ui";
 export function CompleteProfileForm({ defaultUsername }: { defaultUsername: string }) {
   const router = useRouter();
   const [username, setUsername] = useState(defaultUsername.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 20));
-  const [role, setRole] = useState<"seller" | "customer">("customer");
+  const [role, setRole] = useState<"seller" | "customer" | "">("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -34,8 +34,8 @@ export function CompleteProfileForm({ defaultUsername }: { defaultUsername: stri
       </div>
       <div>
         <label className={label} htmlFor="profile-role">Account type</label>
-        <select id="profile-role" value={role} onChange={(event) => setRole(event.target.value as "seller" | "customer")} className={input}>
-          <option value="customer">Customer Account</option>
+        <select id="profile-role" required value={role} onChange={(event) => setRole(event.target.value as "seller" | "customer")} className={input}>
+          <option value="" disabled>Select account type</option>\n          <option value="customer">Customer Account</option>
           <option value="seller">Seller Account</option>
         </select>
       </div>
