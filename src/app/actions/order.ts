@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
 import { sendShopkeeperOrderEmail } from "@/lib/email";
+import { getOptionalCurrentProfile } from "@/lib/auth/profile";
 import type { FormState } from "@/lib/action-state";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -23,8 +24,11 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return { error: "Choose a quantity between 1 and 20." };
 
   try {
-    // Commit the order first. Email delivery is attempted afterward so an email
-    // provider outage never rolls back a valid Cash-on-Delivery order.
+    const profile = await getOptionalCurrentProfile();
+    if (profile && profile.role !== "customer") {
+      return { error: "This is a Seller Account. Sign out to place a guest order, or use a Customer Account." };
+    }
+
     const result = await db.transaction(async (tx) => {
       const [product] = await tx
         .select()
@@ -41,7 +45,7 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
       const [order] = await tx
         .insert(orders)
         .values({
-          userId: null,
+          userId: profile?.id ?? null,
           total: product.price * quantity,
           paymentMethod: "cod",
           paymentStatus: "cod_pending",
@@ -59,7 +63,7 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
       await tx.insert(orderItems).values({
         orderId: order.id,
         productId: product.id,
-        sellerId: null,
+        sellerId: product.sellerId,
         title: product.title,
         thumbnail: product.thumbnail,
         price: product.price,
@@ -105,6 +109,7 @@ export async function placeOrderAction(_previous: FormState, formData: FormData)
 
     revalidatePath("/");
     revalidatePath(`/products/${productId}`);
+    revalidatePath("/account");
     return {
       message: "Your order has been placed. Pay cash when it is delivered.",
       orderId: result.id,
