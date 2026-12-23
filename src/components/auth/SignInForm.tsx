@@ -19,11 +19,10 @@ export function SignInForm() {
     setError("");
     try {
       if (identifier.includes("@")) {
-        const result = await authClient.signIn.email({
+        await authClient.signIn.email({
           email: identifier.trim().toLowerCase(),
           password,
         });
-        if (result.error) throw new Error(result.error.message || "Invalid email or password.");
       } else {
         const response = await fetch("/api/auth/username-sign-in", {
           method: "POST",
