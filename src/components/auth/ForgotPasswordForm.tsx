@@ -21,7 +21,7 @@ export function ForgotPasswordForm() {
     setBusy(true);
     setError("");
     try {
-      await authClient.emailOtp.requestPasswordReset({ email: email.trim().toLowerCase() });
+      await authClient.forgetPassword.emailOtp({ email: email.trim().toLowerCase() });
       setSent(true);
       setMessage("If this email belongs to a Marketly account, a password-reset code has been sent.");
     } catch (err) {
