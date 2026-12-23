@@ -21,8 +21,7 @@ export function ForgotPasswordForm() {
     setBusy(true);
     setError("");
     try {
-      const result = await authClient.emailOtp.requestPasswordReset({ email: email.trim().toLowerCase() });
-      if (result.error) throw new Error(result.error.message || "Could not send a reset code.");
+      await authClient.emailOtp.requestPasswordReset({ email: email.trim().toLowerCase() });
       setSent(true);
       setMessage("If this email belongs to a Marketly account, a password-reset code has been sent.");
     } catch (err) {
@@ -37,12 +36,11 @@ export function ForgotPasswordForm() {
     setBusy(true);
     setError("");
     try {
-      const result = await authClient.emailOtp.resetPassword({
+      await authClient.emailOtp.resetPassword({
         email: email.trim().toLowerCase(),
         otp: otp.trim(),
-        newPassword,
+        password: newPassword,
       });
-      if (result.error) throw new Error(result.error.message || "The code is invalid or expired.");
       router.push("/auth/sign-in?reset=success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Password reset failed. Request a new code and try again.");
