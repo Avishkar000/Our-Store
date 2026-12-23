@@ -6,11 +6,11 @@ import { completeAccountProfileAction } from "@/app/actions/account";
 import { authClient } from "@/lib/auth/client";
 import { card, input, label, btnBuy, errorBox, successBox } from "@/lib/ui";
 
-type Role = "seller" | "customer";
+type Role = "seller" | "customer" | "";
 
 export function SignUpForm() {
   const router = useRouter();
-  const [role, setRole] = useState<Role>("customer");
+  const [role, setRole] = useState<Role>("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -124,12 +124,12 @@ export function SignUpForm() {
             <p className={label}>Choose account type</p>
             <div className="grid grid-cols-2 gap-3">
               <label className={`cursor-pointer rounded-md border p-3 ${role === "seller" ? "border-amber-500 bg-amber-50" : "border-slate-200"}`}>
-                <input type="radio" name="role" value="seller" checked={role === "seller"} onChange={() => setRole("seller")} className="mr-2" />
+                <input type="radio" name="role" value="seller" required checked={role === "seller"} onChange={() => setRole("seller")} className="mr-2" />
                 <span className="font-semibold">Seller Account</span>
                 <span className="mt-1 block text-xs text-slate-600">List and manage items.</span>
               </label>
               <label className={`cursor-pointer rounded-md border p-3 ${role === "customer" ? "border-amber-500 bg-amber-50" : "border-slate-200"}`}>
-                <input type="radio" name="role" value="customer" checked={role === "customer"} onChange={() => setRole("customer")} className="mr-2" />
+                <input type="radio" name="role" value="customer" required checked={role === "customer"} onChange={() => setRole("customer")} className="mr-2" />
                 <span className="font-semibold">Customer Account</span>
                 <span className="mt-1 block text-xs text-slate-600">Shop and track your orders.</span>
               </label>
@@ -181,7 +181,7 @@ export function SignUpForm() {
           <div>
             <label className={label} htmlFor="complete-role">Account type</label>
             <select id="complete-role" value={role} onChange={(event) => setRole(event.target.value as Role)} className={input}>
-              <option value="customer">Customer Account</option>
+              <option value="" disabled>Select account type</option>\n              <option value="customer">Customer Account</option>
               <option value="seller">Seller Account</option>
             </select>
           </div>
