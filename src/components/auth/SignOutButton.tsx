@@ -20,7 +20,12 @@ export function SignOutButton() {
   }
 
   return (
-    <button type="button" onClick={signOut} disabled={busy} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+    <button
+      type="button"
+      onClick={signOut}
+      disabled={busy}
+      className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+    >
       {busy ? "Signing out…" : "Sign out"}
     </button>
   );
