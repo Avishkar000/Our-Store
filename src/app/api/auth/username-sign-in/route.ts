@@ -30,6 +30,7 @@ export async function POST(request: Request) {
 
     return await auth.api.signInEmail({
       body: { email: profile.email, password },
+      headers: request.headers,
       asResponse: true,
     });
   } catch (error) {
