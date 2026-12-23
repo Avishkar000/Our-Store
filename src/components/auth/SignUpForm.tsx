@@ -27,12 +27,11 @@ export function SignUpForm() {
     setError("");
     setMessage("");
     try {
-      const result = await authClient.signUp.email({
+      await authClient.signUp.email({
         email: email.trim().toLowerCase(),
         password,
         name: username.trim(),
       });
-      if (result.error) throw new Error(result.error.message || "Could not create your account.");
       setStep("otp");
       setMessage("We sent a verification code to your email address. Check your inbox and spam folder.");
     } catch (err) {
@@ -47,11 +46,10 @@ export function SignUpForm() {
     setError("");
     setMessage("");
     try {
-      const result = await authClient.emailOtp.sendVerificationOtp({
+      await authClient.emailOtp.sendVerificationOtp({
         email: email.trim().toLowerCase(),
         type: "email-verification",
       });
-      if (result.error) throw new Error(result.error.message || "Could not resend the code.");
       setMessage("A new verification code has been sent.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not resend the code.");
@@ -66,24 +64,18 @@ export function SignUpForm() {
     setError("");
     setMessage("");
     try {
-      const result = await authClient.emailOtp.verifyEmail({
+      await authClient.emailOtp.verifyEmail({
         email: email.trim().toLowerCase(),
         otp: otp.trim(),
       });
-      if (result.error) throw new Error(result.error.message || "The verification code is incorrect or expired.");
 
       setVerified(true);
       let sessionResult = await authClient.getSession();
       if (!sessionResult.data?.user) {
-        const signInResult = await authClient.signIn.email({
+        await authClient.signIn.email({
           email: email.trim().toLowerCase(),
           password,
         });
-        if (signInResult.error) {
-          setStep("complete");
-          setMessage("Your email is verified. Sign in with your email and password to finish account setup.");
-          return;
-        }
         sessionResult = await authClient.getSession();
       }
 
@@ -108,11 +100,10 @@ export function SignUpForm() {
     setError("");
     try {
       if (!verified) {
-        const signInResult = await authClient.signIn.email({
+        await authClient.signIn.email({
           email: email.trim().toLowerCase(),
           password,
         });
-        if (signInResult.error) throw new Error("Email verified. Please sign in to complete your account.");
       }
       const profile = await completeAccountProfileAction(username, role);
       if (!profile.ok) throw new Error(profile.error || "Could not save your profile.");
