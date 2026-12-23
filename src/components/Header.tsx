@@ -21,9 +21,11 @@ export default function Header() {
               Search
             </button>
           </form>
-          <Link href="/list-item" className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100">
-            + List your item
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/account" className="rounded-md border border-white/50 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">My account</Link>
+            <Link href="/auth/sign-in" className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100">Sign in</Link>
+            <Link href="/auth/sign-up" className="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-slate-900 hover:brightness-95">Sign up</Link>
+          </div>
         </div>
       </div>
       <nav className="bg-subnav text-sm text-white">
