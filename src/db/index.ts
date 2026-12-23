@@ -4,12 +4,9 @@ import { Pool } from "pg";
 const databaseUrl = process.env.DATABASE_URL;
 const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
 
-// During `next build`, the database is not needed because every database-backed
-// page is marked force-dynamic. This placeholder prevents build-time imports
-// from failing. A real DATABASE_URL is mandatory when a request is served.
 if (!databaseUrl && !isBuildPhase) {
   throw new Error(
-    "DATABASE_URL is not configured. Add your PostgreSQL connection string in Netlify environment variables.",
+    "DATABASE_URL is not configured. Add your PostgreSQL connection string in your hosting environment variables.",
   );
 }
 
